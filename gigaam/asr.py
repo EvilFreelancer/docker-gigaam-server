@@ -230,9 +230,11 @@ class AsrEngine:
             wav_pad = wav_pad.to(model._device).to(model._dtype)
             wav_lens = wav_lens.to(model._device)
             encoded, encoded_len = model.forward(wav_pad, wav_lens)
-            for text, words in model._decode(
-                encoded, encoded_len, wav_lens, word_timestamps
-            ):
+            decoded = model._decode(encoded, encoded_len, wav_lens, word_timestamps)
+            # Dual-head checkpoints (v4_rnnt) decode every head; e2e is the punctuated one.
+            if isinstance(decoded, dict):
+                decoded = decoded["e2e"]
+            for text, words in decoded:
                 if cancel_event is not None and cancel_event.is_set():
                     break
                 start, end = chunks[index]

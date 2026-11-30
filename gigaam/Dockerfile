@@ -20,7 +20,7 @@ RUN pip install --index-url ${TORCH_INDEX} \
 
 # gigaam on PyPI is stuck at 0.1.0 and has no v3 checkpoints, so install upstream at a
 # pinned commit. asr.py rides on internals (AudioDataset, model._decode), do not float it.
-ARG GIGAAM_REF=559d88d6b72541412743929f633a6ae7c9950b85
+ARG GIGAAM_REF=e9bbf2e773eedd217c6f0d3b89b9728c41332b7d
 RUN pip install "gigaam @ git+https://github.com/salute-developers/GigaAM.git@${GIGAAM_REF}"
 
 WORKDIR /app

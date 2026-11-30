@@ -62,6 +62,22 @@ class FakeModel:
         ]
 
 
+class FakeDualHeadModel(FakeModel):
+    """GigaAM v4: one result list per head, `e2e` (punctuated) and `raw`."""
+
+    def _decode(self, *_args):
+        return {
+            "e2e": [
+                ("Первый.", [SimpleNamespace(text="Первый.", start=0.1, end=0.4)]),
+                ("Second.", [SimpleNamespace(text="Second.", start=0.2, end=0.5)]),
+            ],
+            "raw": [
+                ("первый", [SimpleNamespace(text="первый", start=0.15, end=0.45)]),
+                ("second", [SimpleNamespace(text="second", start=0.25, end=0.55)]),
+            ],
+        }
+
+
 def load_asr_module():
     torch = types.ModuleType("torch")
     torch.Tensor = object
@@ -145,6 +161,17 @@ class AsrStreamingTests(unittest.TestCase):
             )
         self.assertEqual([segment.text for segment in decoded], ["first"])
         self.assertEqual(callbacks, decoded)
+
+    def test_dual_head_model_is_decoded_from_its_e2e_head(self):
+        engine = self.asr.AsrEngine.__new__(self.asr.AsrEngine)
+        engine.batch_size = 2
+        with patch.object(self.asr, "DataLoader", FakeDataLoader):
+            decoded = engine._decode_chunks(
+                FakeDualHeadModel(), FakeWave(), [(0.0, 1.0), (1.0, 2.0)], word_timestamps=True
+            )
+        self.assertEqual([segment.text for segment in decoded], ["Первый.", "Second."])
+        self.assertEqual(decoded[1].words[0].text, "Second.")
+        self.assertEqual(decoded[1].words[0].start, 1.2)
 
     def test_audio_load_runtime_error_is_marked_as_decode_error(self):
         engine = self.asr.AsrEngine.__new__(self.asr.AsrEngine)
